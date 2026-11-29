@@ -321,7 +321,8 @@ me_no_food:
     In {missing} of {known} fights ({share}%) you had no food ({no_food}) or no utility
     ({no_utility}).
   fix: >-
-    Eat food and use a utility (oil, stone, crystal) before every fight; both are free stats.
+    Eat food and use a utility (oil, stone, crystal or Karka toughness potion) before every
+    fight; both are free stats.
 
 me_nothing:
   title: "Nothing stands out {scope_txt}"

@@ -30,6 +30,15 @@ MIN_ACTIVE_SHARE = 0.5  # rows active for less of the fight are no one's peer (a
 TOP_SKILLS = 5
 RECAP_SKILLS = 3
 
+# Food and utility come from Elite Insights' buff classes (Nourishment, Enhancement), with two
+# corrections where its class doesn't match the game's food and utility slots:
+# - Potion of Karka Toughness (+150 toughness) takes the utility slot but is classed "Other
+#   Consumable". In the corpus it almost never appears next to an oil, stone or crystal.
+# - Malnourished and Diminished are classed Nourishment and Enhancement but are markers that
+#   the player has no food or utility, so they don't count as one.
+UTILITY_EXTRA = frozenset({18704})  # Potion of Karka Toughness
+NOT_CONSUMED = frozenset({46587, 46668})  # Malnourished, Diminished
+
 # The jobs a row can have: its strongest output relative to the squad median (as in
 # `player_outliers`, but per row and per minute of the row's own active time).
 JOBS = {
@@ -185,7 +194,8 @@ def _row_scalars(row: dict[str, Any], pt: PlayerTimeline, names: _Names, dodge_i
     if rotation:
         dodges = sum(len(r.get("skills") or []) for r in rotation if r.get("id") in dodge_ids)
     cons = p.raw.get("consumables")
-    classes = {names.classification(int(c.get("id") or 0)) for c in cons or []}
+    ids = {int(c.get("id") or 0) for c in cons or []} - NOT_CONSUMED
+    classes = {names.classification(i) for i in ids}
     return {
         "dead_s": _r(_clamped_s(p.dead_intervals, end_ms)),
         "downed_s": _r(_clamped_s(p.down_intervals, end_ms)),
@@ -194,7 +204,7 @@ def _row_scalars(row: dict[str, Any], pt: PlayerTimeline, names: _Names, dodge_i
         "cancel_s": _r(float(stats.get("timeWasted") or 0)),
         "dodges": dodges,
         "food": None if cons is None else "Nourishment" in classes,
-        "utility": None if cons is None else "Enhancement" in classes,
+        "utility": None if cons is None else "Enhancement" in classes or bool(ids & UTILITY_EXTRA),
     }
 
 

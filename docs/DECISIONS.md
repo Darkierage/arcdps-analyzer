@@ -944,7 +944,7 @@ Plan: [`plans/16-player-improvement.md`](plans/16-player-improvement.md). Hints 
   squad downs within 4 s, rank, the death recap's span, enemies and top skills), downs left at a
   GvG call-off kept apart and never judged, time dead and downed clamped to the log, cast time
   without auto-attacks (dropped above 100), cancelled casts, dodges (`Dodge` casts), food and
-  utility (buff classes), top 5 skills dealt and taken, the row's job, and per stat the
+  utility (buff classes, with the corrections below), top 5 skills dealt and taken, the row's job, and per stat the
   row's value, the median and count of same-spec, same-job peers and the squad median. The rest
   of the squad's downs are stored per row as compact tuples, without the row's own account, so a
   rule never needs another row. `coach/` reads only these rows, so thresholds change without a
@@ -990,13 +990,14 @@ Plan: [`plans/16-player-improvement.md`](plans/16-player-improvement.md). Hints 
   | `me_low_output` (per spec) | 53 | 21% | 11% |
   | `me_low_activity` (per spec) | 53 | 13% | 15% |
   | `me_cc_taken` | 76 | 1% | – |
-  | `me_no_food` | 87 | 31% | – |
+  | `me_no_food` | 87 | 31% (14% after the Karka fix below) | – |
 
   The cause rules' p-values were spread like chance (2 to 4 of about 64 players at p < 0.05,
   where chance gives 3.2): down causes are squad-level in this corpus, as the plan found. The
   down rate separates players (15 of 78 at p < 0.05, chance 3.9). No player was far from the
   tag in most of their fights (the most: 46%). `me_no_food` is mostly "no utility": 16 players
-  almost never use one, a steady habit. Output thresholds 0.65 / 1.4 are about the 13th and
+  almost never use one, a steady habit (wrong: most of them used the Karka toughness
+  potion, which wasn't counted; see "My play: food and utility the game counts"). Output thresholds 0.65 / 1.4 are about the 13th and
   88th percentile of the median ratio to peers; activity's strength bar was raised to 1.35 for
   the same reason. The recording player's profile: down rate 1.4x the squad overall (under the
   bar), 2.1x on one spec (25 downs, the squad's rate 11.9, time dead 16% vs 4%); strengths in
@@ -1386,6 +1387,39 @@ A light use-case review of plan 19 found four low bugs; all fixed, each with a t
 `test_api.py::test_status_settings_and_fight` (and once `test_review_fixes.py::
 test_api_rejects_foreign_hosts_and_origins`) failed with the known `CancelledError` when a test
 WebSocket session closes: 5 of 15 runs of a clean copy of the previous commit fail the same way.
+
+## My play: food and utility the game counts (2026-11-29)
+
+A player reported that `me_no_food` said they had no utility in fights where they used the
+Potion of Karka Toughness.
+
+- **Cause.** Food and utility were read from Elite Insights' buff classes alone: Nourishment is
+  food, Enhancement is a utility. EI's classes don't match the game's slots in two ways:
+  - **Potion of Karka Toughness** (buff 18704, +150 toughness) takes the utility slot, but EI
+    classes it "Other Consumable". In the dev corpus 672 of the 677 rows with it have no oil,
+    stone or crystal.
+  - **Malnourished** (46587) and **Diminished** (46668) are classed Nourishment and Enhancement
+    but mark a player *without* food or utility. 50 and 40 corpus rows had the marker and no
+    real food or utility and counted as having one.
+- **Fix.** `metrics/personal.py` drops the two markers (`NOT_CONSUMED`) and counts Karka
+  Toughness as a utility (`UTILITY_EXTRA`); everything else still follows EI's classes.
+  Analyzer version 10, so stored fights are re-analyzed from the cached EI JSON.
+- **Similar cases checked.** EI's whole "Other Consumable" list (`UtilityBuffs.cs`): Reinforced
+  Armor and the Guild Swiftness Banner Boost appear next to a real utility in most rows, so they
+  are separate buffs and stay out; boosters, fractal buffs and Tear of Alba are not utilities.
+  Slaying potions (including Potion of Karka *Slaying*) and writs are already Enhancement. Skale
+  Venom (972) and Chatoyant Elixir (59643) may also take the utility slot (EI gives them
+  slaying-potion icons) but are not in the corpus and couldn't be confirmed; they stay out until
+  a log shows them.
+- **Validated:** `tests/test_personal_facts.py::test_food_and_utility_beyond_ei_buff_classes`
+  (Karka, both markers alone and next to real food and oil, a banner boost). Corpus snapshot
+  before and after, all 142 logs in zerg and GvG mode (93 analyzed per mode, 49 skipped;
+  2,983 rows each): summaries, stats, notes and every other fact identical; per mode 487 rows
+  gain a utility, 30 lose one and 39 lose food. `calibrate_personal.py`: `me_no_food` fires
+  for 12 of 87 players instead of 27 (14% instead of 31%); "nothing stands out" for 48 of 91
+  accounts instead of 42.
+- **Review fixes** (light review): the README's list of what counts as a utility now names
+  writs and slaying potions too, and the rule's Settings description names the Karka potion.
 
 ## Open items at the time of writing
 

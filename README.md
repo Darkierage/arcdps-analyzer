@@ -166,9 +166,10 @@ Personal hints are built only from your logs, with no outside data (no builds, n
 - **When a log is analyzed**, every squad member gets a set of facts stored with the fight:
   their downs (stability, the party's stability, distance to the tag, other squad downs within
   4 s, health 3 s before, the death recap's skills), time dead, cast time without
-  auto-attacks, cancelled casts, dodges, food and utility, top skills dealt and taken, their
-  job in that fight (strongest output against the squad) and, per stat, the median of the other
-  players with the same spec and job and of the squad. Older fights are re-analyzed once.
+  auto-attacks, cancelled casts, dodges, food and utility (any oil, stone, crystal, writ or
+  slaying potion, and the Karka toughness potion), top skills dealt and taken, their job in that
+  fight (strongest output against the squad) and, per stat, the median of the other players
+  with the same spec and job and of the squad. Older fights are re-analyzed once.
 - **When the page opens**, the rules run over those facts, so changing a rule in Settings needs
   no re-analysis:
 

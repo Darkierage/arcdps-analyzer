@@ -137,6 +137,31 @@ def test_death_recap_skill_tables_consumables_and_dodges():
     assert "recap" not in rows2[_key(4)]["facts"]["downs"][0]
 
 
+def test_food_and_utility_beyond_ei_buff_classes():
+    # Real buff ids: Potion of Karka Toughness takes the utility slot though EI classes it
+    # "Other Consumable"; Malnourished and Diminished are markers, not food or utility.
+    karka, maln, dimi, banner, food, oil = 18704, 46587, 46668, 17681, 57051, 25879
+    given = {1: [karka, food], 2: [maln, dimi], 3: [maln, food, dimi, oil], 4: [banner, food],
+             5: []}
+    squad = _squad()
+    for i, ids in given.items():
+        squad[i]["consumables"] = [{"id": b, "time": 0, "duration": 1} for b in ids]
+    data = fight(squad, [enemy(j) for j in range(10)])
+    data["buffMap"] = {
+        f"b{karka}": {"name": "Potion Of Karka Toughness", "classification": "Other Consumable"},
+        f"b{maln}": {"name": "Malnourished", "classification": "Nourishment"},
+        f"b{dimi}": {"name": "Diminished", "classification": "Enhancement"},
+        f"b{banner}": {"name": "Guild Swiftness Banner Boost",
+                       "classification": "Other Consumable"},
+        f"b{food}": {"name": "Steak", "classification": "Nourishment"},
+        f"b{oil}": {"name": "Oil", "classification": "Enhancement"},
+    }
+    rows = {r["key"]: r["facts"] for r in analyze_ei(data, "x", Settings()).facts}
+    got = {i: (rows[_key(i)]["food"], rows[_key(i)]["utility"]) for i in given}
+    assert got == {1: (True, True), 2: (False, False), 3: (True, True), 4: (True, False),
+                   5: (False, False)}
+
+
 def test_peers_same_spec_and_job_without_the_commander():
     squad = _squad()
     squad[1]["profession"] = "Scrapper"  # nobody else plays it

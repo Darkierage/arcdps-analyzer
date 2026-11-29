@@ -547,7 +547,8 @@ class NoFood(Rule):
     name = "me_no_food"
     label = "Food and utility"
     area = "play"
-    description = "Fights without food or without a utility (sharpening stone, oil, ...)."
+    description = ("Fights without food or without a utility (sharpening stone, oil, "
+                   "Karka toughness potion, ...).")
     defaults = {"min_fights": 5, "max_missing": 0.25}
 
     def _counts(self, views):
