@@ -1,5 +1,8 @@
 # Project docs
 
+- [`backlog.md`](backlog.md): the board. Which session works on what ("In progress"), and where
+  the open work is listed.
+- [`log.md`](log.md): what was done, newest first, one entry per finished piece of work.
 - [`DECISIONS.md`](DECISIONS.md) — **current** requirements and the decisions behind them
   (review fixes, installer, GvG mode, LLM prompt choice, accepted limitations). Where anything
   else disagrees, this file wins.
